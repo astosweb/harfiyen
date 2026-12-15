@@ -704,14 +704,23 @@ class CanvasCompositor implements Compositor {
       return;
     }
 
-    if (style === "spektrum") {
-      for (let k = 0; k < 8; k++) {
-        const depth = k / 7;
-        const baseY = H * (0.3 + depth * 0.54);
-        const band = k >= 5 ? low : k >= 2 ? mid : high;
-        const amp = H * (0.018 + 0.07 * (0.35 * energy + 0.65 * band));
+    if (style === "spektrum" || style === "sehir") {
+      const horizon = style === "sehir" ? H * 0.58 : H * 0.42;
+      const sunY = horizon - H * 0.07;
+      const sunR = Math.min(W, H) * 0.12;
+      const sun = g.createRadialGradient(W / 2, sunY, 0, W / 2, sunY, sunR * 2.2);
+      sun.addColorStop(0, a.palette[1] + "cc");
+      sun.addColorStop(0.45, a.palette[0] + "88");
+      sun.addColorStop(1, "#00000000");
+      g.fillStyle = sun;
+      g.fillRect(0, 0, W, H);
+      for (let k = 0; k < 10; k++) {
+        const depth = k / 9;
+        const baseY = horizon + depth * H * 0.48;
+        const band = k >= 6 ? low : k >= 3 ? mid : high;
+        const amp = H * (0.02 + 0.08 * (0.35 * energy + 0.65 * band));
         g.beginPath();
-        for (let x = 0; x <= W; x += 6) {
+        for (let x = 0; x <= W; x += 5) {
           const u = x / W - 0.5;
           const env = Math.exp(-u * u * 3);
           const y = baseY - Math.sin(u * (5 + k) + a.time * (0.5 + depth * 0.4)) * amp * env;
@@ -719,9 +728,83 @@ class CanvasCompositor implements Compositor {
           else g.lineTo(x, y);
         }
         g.strokeStyle = a.palette[k % 3];
-        g.lineWidth = Math.max(1.5, H / 450);
+        g.lineWidth = Math.max(1.5, H / 420);
         g.stroke();
       }
+      return;
+    }
+
+    if (style === "kuzey") {
+      for (let k = 0; k < 5; k++) {
+        g.strokeStyle = a.palette[k % 3];
+        g.lineWidth = Math.max(8, H / 80) * (0.6 + 0.4 * energy);
+        g.globalAlpha = 0.25 + 0.15 * energy;
+        g.beginPath();
+        const y0 = H * (0.2 + k * 0.1);
+        for (let x = 0; x <= W; x += 8) {
+          const u = x / W;
+          const y =
+            y0 +
+            Math.sin(u * (3 + k) + a.time * (0.4 + k * 0.1)) * H * (0.04 + 0.05 * low) +
+            Math.cos(u * 8 - a.time) * H * 0.015 * mid;
+          if (x === 0) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      return;
+    }
+
+    if (style === "girdap") {
+      const short = Math.min(W, H);
+      for (let k = 0; k < 6; k++) {
+        g.strokeStyle = a.palette[k % 3];
+        g.lineWidth = Math.max(2, short / 200);
+        g.globalAlpha = 0.35 + 0.1 * energy;
+        g.beginPath();
+        for (let i = 0; i <= 160; i++) {
+          const u = i / 160;
+          const ang = u * Math.PI * 6 + a.time * (0.8 + energy) + k;
+          const r = short * (0.05 + u * 0.42);
+          const x = W / 2 + Math.cos(ang) * r;
+          const y = H / 2 + Math.sin(ang) * r;
+          if (i === 0) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      const core = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, short * 0.2);
+      core.addColorStop(0, a.palette[1] + "aa");
+      core.addColorStop(1, "#00000000");
+      g.fillStyle = core;
+      g.fillRect(0, 0, W, H);
+      return;
+    }
+
+    if (style === "toz") {
+      a.palette.forEach((c, i) => {
+        const t = a.time * (0.05 + i * 0.02) + i;
+        const x = W / 2 + Math.sin(t) * W * 0.28;
+        const y = H / 2 + Math.cos(t * 0.7) * H * 0.24;
+        const grad = g.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.45);
+        grad.addColorStop(0, c + "99");
+        grad.addColorStop(1, c + "00");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, W, H);
+      });
+      g.fillStyle = a.palette[1];
+      for (let i = 0; i < 48; i++) {
+        const seed = i * 12.9898;
+        const px = ((Math.sin(seed) * 0.5 + 0.5) * W + a.time * (20 + (i % 5) * 8)) % W;
+        const py = ((Math.cos(seed * 1.3) * 0.5 + 0.5) * H + a.time * (10 + (i % 3) * 5)) % H;
+        g.globalAlpha = 0.25 + 0.55 * high * ((i % 4) / 4);
+        g.beginPath();
+        g.arc(px, py, 1.2 + (i % 3), 0, Math.PI * 2);
+        g.fill();
+      }
+      g.globalAlpha = 1;
       return;
     }
 

@@ -56,6 +56,12 @@ const PRESETS: Record<string, CaptionStyle> = {
   sade: "sade",
   // The blurred glass needs the app's renderer; the dark box is the nearest calm look.
   cam: "klasik",
+  serit: "klasik",
+  cizgi: "odak",
+  parla: "akis",
+  yigin: "pop",
+  sarki: "karaoke",
+  damga: "vurgu",
 };
 
 /** The app's font ids and their families (fonts.ts). */

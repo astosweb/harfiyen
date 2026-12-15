@@ -301,6 +301,12 @@ export const en: Messages = {
     netles: { label: "Sharpen", note: "One big word in the centre, sharpening from a blur into place." },
     sade: { label: "Plain", note: "No box, a light shadow, calm." },
     cam: { label: "Glass", note: "Two lines of captions; the video behind them blurs like frosted glass." },
+    serit: { label: "Banner", note: "Short uppercase lines in a dark strip; the spoken word takes the accent colour." },
+    cizgi: { label: "Underline", note: "A calm line; an accent bar grows under each spoken word." },
+    parla: { label: "Glow", note: "Words grow in and fill with colour as they are spoken." },
+    yigin: { label: "Stack", note: "One or two big words stacked in the centre, popping in as they are said." },
+    sarki: { label: "Song", note: "Karaoke in a dark box: the line stays put while spoken words light up." },
+    damga: { label: "Stamp", note: "Big centred words stamped into a coloured box as they are spoken." },
   },
   kineticStyles: {
     dugum: {
@@ -335,6 +341,18 @@ export const en: Messages = {
       label: "Tunnel",
       note: "Words come from far away, hold on screen while spoken, then pass through the camera with the next word.",
     },
+    yildiz: {
+      label: "Constellation",
+      note: "Words orbit as a constellation around the centre; the spoken one locks to the front, larger and in the accent.",
+    },
+    sel: {
+      label: "Cascade",
+      note: "Words rain down in staggered columns and settle with a soft bounce as they are spoken.",
+    },
+    yanki: {
+      label: "Echo",
+      note: "The spoken word sits large in the centre; older words leave as expanding outline echoes driven by the voice.",
+    },
   },
   kineticPalettes: {
     gece: "Night & Gold",
@@ -342,6 +360,9 @@ export const en: Messages = {
     krem: "Cream & Ink",
     mercan: "Coral & White",
     firuze: "Tile & Turquoise",
+    gumus: "Silver & Smoke",
+    kehribar: "Amber & Ember",
+    lacivert: "Navy & Ice",
   },
   auraStyles: {
     aura: { label: "Aura", note: "Soft gradients and wave lines that move with the sound." },
@@ -358,8 +379,32 @@ export const en: Messages = {
       label: "Ridges",
       note: "The last seconds of sound become stacked lines of light: the front line is the sound now, shifting back a step every moment. Bass makes big peaks in the middle, treble fine ripples.",
     },
+    sehir: {
+      label: "City",
+      note: "A neon skyline on a glowing horizon: the sound raises building lights and street haze while a striped sun sets behind the city.",
+    },
+    kuzey: {
+      label: "Aurora",
+      note: "Northern-light ribbons drift across a starry sky; bass swells the curtains, treble sparkles, accents flash along the arcs.",
+    },
+    girdap: {
+      label: "Vortex",
+      note: "A spinning tunnel of colour pulls toward the centre; the voice twists its arms and brightens the core.",
+    },
+    toz: {
+      label: "Dust",
+      note: "A field of glowing particles breathes with the sound — soft nebula clouds, bright sparks on accents.",
+    },
   },
-  auraPalettes: { cini: "Tile blue", gunbatimi: "Sunset", orman: "Forest", lavanta: "Lavender", gece: "Night" },
+  auraPalettes: {
+    cini: "Tile blue",
+    gunbatimi: "Sunset",
+    orman: "Forest",
+    lavanta: "Lavender",
+    gece: "Night",
+    sahra: "Sahara",
+    buz: "Ice",
+  },
   kinetic: {
     style: "Kinetic style",
     styleLabel: "Kinetic scene style",

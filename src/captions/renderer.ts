@@ -138,7 +138,7 @@ export class CaptionRenderer {
       (wordIn === "focus" || wordIn === "sharpen"
         ? g.words.some((w) => t >= w.start && t - w.start < FOCUS_IN[wordIn])
         : false) ||
-      (effect === "fill" && g.words.some((w) => t >= w.start && t < w.end));
+      ((effect === "fill" || effect === "underline") && g.words.some((w) => t >= w.start && t < w.end));
     const live = moving ? Math.floor(t * LIVE_RATE) : -1;
     // Effects without per-word state draw the same pixels for the whole group.
     const key = `${this.id}|${gi}|${effect === "none" ? 0 : active}|${step}|${live}`;
@@ -428,6 +428,23 @@ export class CaptionRenderer {
             ctx.shadowColor = "transparent"; // the white pass already cast it
             ctx.fillStyle = s.accentColor;
             ctx.fillText(texts[i], tx, ty);
+            ctx.restore();
+          }
+        }
+        if (preset.effect === "underline" && i <= active && !censored) {
+          const wd = g.words[i];
+          const p =
+            i < active
+              ? 1
+              : wd.end > wd.start
+                ? Math.min(1, Math.max(0, (t - wd.start) / (wd.end - wd.start)))
+                : 1;
+          if (p > 0) {
+            const barH = Math.max(2, px * 0.07 * size[i]);
+            ctx.save();
+            ctx.shadowColor = "transparent";
+            ctx.fillStyle = s.accentColor;
+            ctx.fillRect(tx, cy + lh * 0.38, widths[i] * p, barH);
             ctx.restore();
           }
         }

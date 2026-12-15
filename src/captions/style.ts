@@ -28,7 +28,13 @@ export type PresetId =
   | "tek"
   | "netles"
   | "sade"
-  | "cam";
+  | "cam"
+  | "serit"
+  | "cizgi"
+  | "parla"
+  | "yigin"
+  | "sarki"
+  | "damga";
 
 /** Families group the style picker: calm lines, word-by-word highlights, big words. */
 export type PresetFamily = "sakin" | "vurgulu" | "iri";
@@ -42,7 +48,8 @@ export const FAMILIES: { id: PresetFamily }[] = [
 /** How each word reacts while it is being spoken. */
 /** "reveal" leaves words out until they are spoken; the line keeps its layout. */
 /** "fill" paints the accent across each word, left to right, while it is spoken. */
-export type WordEffect = "none" | "karaoke" | "fill" | "reveal" | "box" | "color";
+/** "underline" draws a growing accent bar under the spoken word. */
+export type WordEffect = "none" | "karaoke" | "fill" | "reveal" | "box" | "color" | "underline";
 
 /** A corner of the frame: top left, top right, bottom left, bottom right. */
 export type Corner = "tl" | "tr" | "bl" | "br";
@@ -78,7 +85,7 @@ export interface CaptionSettings {
   background: "box" | "outline" | "shadow" | "glass";
   /** Background for audio-only projects. */
   aura: AuraPaletteId;
-  /** Audio-reactive visualizer style ("aura" | "halo" | "spektrum"). */
+  /** Audio-reactive visualizer style (see AuraStyleId). */
   auraStyle?: AuraStyleId;
   /** "Sesle vurgula": words said louder than those around them are larger and in the accent colour. */
   voiceEmphasis: boolean;
@@ -333,6 +340,110 @@ export const PRESETS: Preset[] = [
       accentColor: "#ffd60a",
       uppercase: false,
       background: "glass",
+    },
+  },
+  {
+    id: "serit",
+    family: "vurgulu",
+    grouping: { gap: 0.55, maxDuration: 2.8, maxChars: 28 },
+    maxLines: 1,
+    effect: "color",
+    pop: false,
+    defaults: {
+      font: "bebas",
+      size: 0.07,
+      position: "bottom",
+      textColor: "#ffffff",
+      accentColor: "#5ce1e6",
+      uppercase: true,
+      background: "box",
+    },
+  },
+  {
+    id: "cizgi",
+    family: "vurgulu",
+    grouping: { gap: 0.8, maxDuration: 5, maxChars: 56 },
+    maxLines: 2,
+    effect: "underline",
+    pop: false,
+    defaults: {
+      font: "montserrat",
+      size: 0.058,
+      position: "bottom",
+      textColor: "#ffffff",
+      accentColor: "#ffd60a",
+      uppercase: false,
+      background: "shadow",
+    },
+  },
+  {
+    id: "parla",
+    family: "vurgulu",
+    grouping: { gap: 0.7, maxDuration: 4.5, maxChars: 48 },
+    maxLines: 2,
+    effect: "fill",
+    pop: false,
+    wordIn: "grow",
+    defaults: {
+      font: "poppins",
+      size: 0.06,
+      position: "bottom",
+      textColor: "#ffffff",
+      accentColor: "#7ed957",
+      uppercase: false,
+      background: "outline",
+    },
+  },
+  {
+    id: "yigin",
+    family: "iri",
+    grouping: { gap: 0.45, maxDuration: 1.6, maxChars: 18, maxWords: 2, minDuration: 0.22 },
+    maxLines: 2,
+    effect: "reveal",
+    pop: true,
+    wordIn: "grow",
+    defaults: {
+      font: "anton",
+      size: 0.11,
+      position: "middle",
+      textColor: "#ffffff",
+      accentColor: "#ff5a5f",
+      uppercase: true,
+      background: "outline",
+    },
+  },
+  {
+    id: "sarki",
+    family: "vurgulu",
+    grouping: { gap: 0.8, maxDuration: 5, maxChars: 52 },
+    maxLines: 2,
+    effect: "karaoke",
+    pop: false,
+    defaults: {
+      font: "gsflex",
+      size: 0.055,
+      position: "bottom",
+      textColor: "#ffffff",
+      accentColor: "#ffd60a",
+      uppercase: false,
+      background: "box",
+    },
+  },
+  {
+    id: "damga",
+    family: "iri",
+    grouping: { gap: 0.5, maxDuration: 2, maxChars: 22, maxWords: 2, minDuration: 0.25 },
+    maxLines: 1,
+    effect: "box",
+    pop: true,
+    defaults: {
+      font: "bebas",
+      size: 0.12,
+      position: "middle",
+      textColor: "#ffffff",
+      accentColor: "#ffd60a",
+      uppercase: true,
+      background: "outline",
     },
   },
 ];
