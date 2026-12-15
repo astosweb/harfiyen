@@ -310,6 +310,12 @@ export const tr = {
     netles: { label: "Netleş", note: "Ortada tek iri kelime, bulanıktan netleşerek yerine oturur." },
     sade: { label: "Sade", note: "Kutusuz, hafif gölgeli, sakin." },
     cam: { label: "Cam", note: "İki satır altyazı, arkasındaki video buzlu camla bulanıklaşır." },
+    serit: { label: "Şerit", note: "Koyu şeritte kısa büyük harfli satırlar; söylenen kelime vurgu rengine geçer." },
+    cizgi: { label: "Çizgi", note: "Sakin bir satır; her söylenen kelimenin altında vurgu çizgisi uzar." },
+    parla: { label: "Parla", note: "Kelimeler büyüyerek gelir ve söylenirken renkle dolar." },
+    yigin: { label: "Yığın", note: "Ortada bir iki iri kelime üst üste; söylendikçe zıplayarak gelir." },
+    sarki: { label: "Şarkı", note: "Koyu kutuda karaoke: satır yerinde kalır, söylenen kelimeler yanar." },
+    damga: { label: "Damga", note: "Ortada iri kelimeler, söylenirken renkli kutuya damgalanır." },
   },
   kineticStyles: {
     dugum: {
@@ -344,6 +350,18 @@ export const tr = {
       label: "Tünel",
       note: "Kelimeler uzaktan gelir, söylenirken ekranda durur, sonraki kelimeyle birlikte kameranın içinden geçip gider.",
     },
+    yildiz: {
+      label: "Yıldız",
+      note: "Kelimeler merkezde bir takımyıldızı gibi döner; söylenen önde kilitlenir, daha iri ve vurgu renginde durur.",
+    },
+    sel: {
+      label: "Sel",
+      note: "Kelimeler kademeli sütunlarda yukarıdan yağar; söylenirken yumuşak bir zıplayışla yerine oturur.",
+    },
+    yanki: {
+      label: "Yankı",
+      note: "Söylenen kelime ortada iri durur; eskiler sesin enerjisiyle genişleyen kontur yankıları olarak uzaklaşır.",
+    },
   },
   kineticPalettes: {
     gece: "Gece & Altın",
@@ -351,6 +369,9 @@ export const tr = {
     krem: "Krem & Mürekkep",
     mercan: "Mercan & Beyaz",
     firuze: "Çini & Firuze",
+    gumus: "Gümüş & Duman",
+    kehribar: "Kehribar & Kor",
+    lacivert: "Lacivert & Buz",
   },
   auraStyles: {
     aura: { label: "Aura", note: "Sesle hareket eden yumuşak gradyan ve dalga çizgileri." },
@@ -367,8 +388,32 @@ export const tr = {
       label: "Sırtlar",
       note: "Sesin son saniyeleri üst üste dizilmiş ışık çizgileri olur: öndeki çizgi şimdiki ses, her an bir geriye kayar. Bas ortada büyük tepeler, tizler ince pürüzler çıkarır.",
     },
+    sehir: {
+      label: "Şehir",
+      note: "Parlayan ufukta neon bir siluet: ses bina ışıklarını ve sokak buğusunu yükseltir, çizgili güneş şehrin arkasında batar.",
+    },
+    kuzey: {
+      label: "Kuzey",
+      note: "Yıldızlı gökyüzünde kuzey ışığı perdeleri süzülür; bas perdeleri şişirir, tiz kıvılcım saçar, vurgular yaylar boyunca çakar.",
+    },
+    girdap: {
+      label: "Girdap",
+      note: "Merkeze çekilen dönen bir renk tüneli; ses kollarını büker, çekirdeği parlatır.",
+    },
+    toz: {
+      label: "Toz",
+      note: "Parlayan parçacık alanı sesle nefes alır — yumuşak bulutsu bulutlar, vurguda parlak kıvılcımlar.",
+    },
   },
-  auraPalettes: { cini: "Çini", gunbatimi: "Gün batımı", orman: "Orman", lavanta: "Lavanta", gece: "Gece" },
+  auraPalettes: {
+    cini: "Çini",
+    gunbatimi: "Gün batımı",
+    orman: "Orman",
+    lavanta: "Lavanta",
+    gece: "Gece",
+    sahra: "Sahra",
+    buz: "Buz",
+  },
   kinetic: {
     style: "Kinetik stil",
     styleLabel: "Kinetik sahne stili",

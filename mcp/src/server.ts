@@ -988,14 +988,41 @@ server.registerTool(
       use_project: z.boolean().default(true).describe("Transkript bir Harfiyen projesinden geldiyse onun stilini ve kadrajını kullan"),
       style: z.enum(["klasik", "sade", "karaoke", "akis", "odak", "vurgu", "pop", "netles", "tek-kelime"]).optional(),
       engine: z.enum(["auto", "ffmpeg", "chrome"]).default("auto").describe("auto: Chrome kuruluysa uygulamanın kendi çizimiyle (Chrome), değilse ffmpeg; chrome: Chrome şart (yoksa hata); ffmpeg: Chrome'a hiç gitme"),
-      preset: z.enum(["klasik", "karaoke", "dolgu", "akis", "odak", "vurgu", "pop", "tek", "netles", "sade", "cam"]).optional().describe("Uygulamanın altyazı stili (Chrome ile yazılır); cam yalnızca burada var"),
+      preset: z
+        .enum([
+          "klasik",
+          "karaoke",
+          "dolgu",
+          "akis",
+          "odak",
+          "vurgu",
+          "pop",
+          "tek",
+          "netles",
+          "sade",
+          "cam",
+          "serit",
+          "cizgi",
+          "parla",
+          "yigin",
+          "sarki",
+          "damga",
+        ])
+        .optional()
+        .describe("Uygulamanın altyazı stili (Chrome ile yazılır); cam yalnızca burada var"),
       hidden: z.boolean().optional().describe("true: ekrana altyazı ya da kinetik yazı çizmez (yalnızca seslendirme, aura, fotoğraf, logo ya da boşluk kesme için)"),
-      kinetic: z.enum(["dugum", "pano", "fizik", "kamera", "poster", "darbe", "maske", "tunel"]).optional().describe("Altyazı yerine tam ekran kinetik tipografi (Chrome ile yazılır)"),
-      kinetic_palette: z.enum(["gece", "neon", "krem", "mercan", "firuze"]).optional(),
+      kinetic: z
+        .enum(["dugum", "pano", "fizik", "kamera", "poster", "darbe", "maske", "tunel", "yildiz", "sel", "yanki"])
+        .optional()
+        .describe("Altyazı yerine tam ekran kinetik tipografi (Chrome ile yazılır)"),
+      kinetic_palette: z.enum(["gece", "neon", "krem", "mercan", "firuze", "gumus", "kehribar", "lacivert"]).optional(),
       kinetic_backdrop: z.enum(["stage", "aura"]).optional().describe("Kinetik sahnenin zemini (görüntü yokken): stage paletin kendi düz zemini, aura sesle hareket eden aura"),
       picture: z.enum(["video", "blur", "aura"]).optional().describe("video: görüntüyü olduğu gibi koru; blur: görüntüyü bulanık ve koyu çiz (yazı her görüntüde okunur); aura: videonun görüntüsü yerine sesle hareket eden aura (Chrome ile yazılır; çıkış 1080p ya da kadrajın şekli)"),
-      aura: z.enum(["cini", "gunbatimi", "orman", "lavanta", "gece"]).optional().describe("Aura paleti"),
-      aura_style: z.enum(["aura", "halo", "spektrum", "kure", "akis"]).optional().describe("Aura görünümü: spektrum Ufuk, akis Sırtlar"),
+      aura: z.enum(["cini", "gunbatimi", "orman", "lavanta", "gece", "sahra", "buz"]).optional().describe("Aura paleti"),
+      aura_style: z
+        .enum(["aura", "halo", "spektrum", "kure", "akis", "sehir", "kuzey", "girdap", "toz"])
+        .optional()
+        .describe("Aura görünümü: spektrum Ufuk, akis Sırtlar, sehir Şehir, kuzey Kuzey, girdap Girdap, toz Toz"),
       photo_file: z.string().optional().describe("Ses dosyasında ya da görüntüsü gizlenen videoda aura yerine kullanılacak arka plan fotoğrafı ya da sessiz döngüsel videosu (JPEG, PNG, WebP, SVG, MP4, WebM, MOV; Chrome ile yazılır)"),
       photo_blur: z.boolean().optional().describe("Arka plan fotoğrafını ya da videosunu bulanık ve koyu çiz; yazı her görüntüde okunur"),
       logo_file: z.string().optional().describe("Bir köşede gösterilecek logo resmi (PNG, SVG, WebP ya da JPEG; Chrome ile yazılır)"),

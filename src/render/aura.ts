@@ -186,8 +186,17 @@ export function levelsAt(bands: Float32Array, t: number): AuraLevels {
   return { low: at(0), mid: at(1), high: at(2), punch };
 }
 
-export type AuraPaletteId = "cini" | "gunbatimi" | "orman" | "lavanta" | "gece";
-export type AuraStyleId = "aura" | "halo" | "spektrum" | "kure" | "akis";
+export type AuraPaletteId = "cini" | "gunbatimi" | "orman" | "lavanta" | "gece" | "sahra" | "buz";
+export type AuraStyleId =
+  | "aura"
+  | "halo"
+  | "spektrum"
+  | "kure"
+  | "akis"
+  | "sehir"
+  | "kuzey"
+  | "girdap"
+  | "toz";
 
 export const AURA_STYLES: { id: AuraStyleId }[] = [
   { id: "aura" },
@@ -195,6 +204,10 @@ export const AURA_STYLES: { id: AuraStyleId }[] = [
   { id: "spektrum" },
   { id: "kure" },
   { id: "akis" },
+  { id: "sehir" },
+  { id: "kuzey" },
+  { id: "girdap" },
+  { id: "toz" },
 ];
 
 export const AURA_PALETTES: { id: AuraPaletteId; colors: [string, string, string] }[] = [
@@ -203,6 +216,8 @@ export const AURA_PALETTES: { id: AuraPaletteId; colors: [string, string, string
   { id: "orman", colors: ["#1f7a52", "#9bd770", "#1f6f78"] },
   { id: "lavanta", colors: ["#6c4dff", "#e86fd1", "#4cc4ff"] },
   { id: "gece", colors: ["#3653c9", "#1b2a55", "#9fb2ff"] },
+  { id: "sahra", colors: ["#d97706", "#f59e0b", "#b45309"] },
+  { id: "buz", colors: ["#38bdf8", "#e0f2fe", "#0284c7"] },
 ];
 
 export const paletteById = (id: AuraPaletteId) => AURA_PALETTES.find((p) => p.id === id) ?? AURA_PALETTES[0];
@@ -253,7 +268,8 @@ export function historyAt(levelsAtTime: (time: number) => AuraLevels, t: number)
 
 /** The last few seconds of live levels (the microphone), for historyAt. */
 /** Styles drawn from the sound's last seconds (`historyAt`), not only from the sound now. */
-export const usesHistory = (style: AuraStyleId | undefined) => style === "spektrum" || style === "akis";
+export const usesHistory = (style: AuraStyleId | undefined) =>
+  style === "spektrum" || style === "akis" || style === "sehir";
 
 export class LiveHistory {
   private times: number[] = [];
@@ -280,7 +296,17 @@ export function hexToRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-const STYLE_INDEX: Record<AuraStyleId, number> = { aura: 0, halo: 1, spektrum: 2, kure: 3, akis: 4 };
+const STYLE_INDEX: Record<AuraStyleId, number> = {
+  aura: 0,
+  halo: 1,
+  spektrum: 2,
+  kure: 3,
+  akis: 4,
+  sehir: 5,
+  kuzey: 6,
+  girdap: 7,
+  toz: 8,
+};
 
 /** Size of AURA_SHADER's uniform block: five vec4s and Ufuk's rows. */
 export const AURA_UNIFORM_BYTES = (5 + HISTORY_ROWS) * 16;
@@ -434,84 +460,247 @@ fn row_height(x: f32, ts: f32, h: vec4f) -> f32 {
 fn draw_spektrum(uv: vec2f, aspect: f32, t: f32, low: f32, mid: f32, high: f32, punch: f32) -> vec3f {
   let energy = (low + mid + high) / 3.0;
   let deep = mix(a.c1.rgb, a.c3.rgb, 0.5) * 0.03;
-  let haze = mix(a.c1.rgb, a.c3.rgb, 0.5) * 0.3 + mix(a.c2.rgb, a.c1.rgb, 0.5) * 0.1;
+  let haze = mix(a.c1.rgb, a.c3.rgb, 0.5) * 0.34 + mix(a.c2.rgb, a.c1.rgb, 0.5) * 0.14;
   let sx = (uv.x - 0.5) * aspect;
-  // Sky: dark above, the haze glowing along the horizon, a few stars.
-  var col = deep + haze * exp(-abs(uv.y - HORIZON_Y) * 8.0) * (0.7 + 0.6 * energy);
-  let sc = vec2f(sx, uv.y) * 70.0;
+  // Sky: deep above, a layered haze along the horizon, denser starfield.
+  var col = deep + haze * exp(-abs(uv.y - HORIZON_Y) * 7.0) * (0.75 + 0.7 * energy);
+  col += a.c3.rgb * 0.06 * exp(-(1.0 - uv.y) * 3.5) * (0.4 + 0.6 * high);
+  let sc = vec2f(sx, uv.y) * 85.0;
   let hs = hash2(floor(sc));
-  if (hs > 0.985 && uv.y < HORIZON_Y - 0.05) {
+  if (hs > 0.978 && uv.y < HORIZON_Y - 0.04) {
     let f = fract(sc) - 0.5;
-    col += vec3f(0.8) * exp(-dot(f, f) * 60.0) * (0.4 + 0.4 * sin(t * (1.0 + hs * 3.0) + hs * 50.0)) * (0.5 + high);
+    col += vec3f(0.85) * exp(-dot(f, f) * 70.0) * (0.35 + 0.5 * sin(t * (1.2 + hs * 4.0) + hs * 40.0)) * (0.45 + high);
   }
+  // Occasional shooting spark across the sky.
+  let shoot = fract(t * 0.11 + 0.37);
+  let sy0 = HORIZON_Y * 0.35 - shoot * 0.22;
+  let sx0 = -aspect * 0.55 + shoot * aspect * 1.2;
+  let sd = length(vec2f(sx - sx0, uv.y - sy0) * vec2f(1.0, 2.2));
+  col += mix(a.c2.rgb, vec3f(1.0), 0.5) * exp(-sd * 90.0) * smoothstep(0.15, 0.0, abs(shoot - 0.45)) * (0.3 + 0.7 * punch);
 
-  // The sun, half set: bright on top, cut by bands below that widen and drift down.
+  // The sun, half set: brighter core, more bands, longer bloom.
   let sunY = HORIZON_Y - 0.07;
-  let R = 0.19;
+  let R = 0.21;
   let sp = vec2f(sx, uv.y - sunY);
   let r = length(sp);
   if (r < R) {
     let v = clamp((uv.y - (sunY - R)) / (2.0 * R), 0.0, 1.0);
-    let sun = mix(mix(a.c2.rgb, vec3f(1.0), 0.35), a.c1.rgb, v) * (0.85 + 0.35 * energy);
+    let sun = mix(mix(a.c2.rgb, vec3f(1.0), 0.42), a.c1.rgb, v) * (0.9 + 0.4 * energy);
     let sy = (uv.y - sunY) / R;
-    let band = fract(sy * 6.0 - t * 0.25);
-    let cut = select(0.0, smoothstep(0.0, 0.04, (sy + 0.45) * 0.4 - band), sy > -0.45);
+    let band = fract(sy * 7.5 - t * 0.32);
+    let cut = select(0.0, smoothstep(0.0, 0.035, (sy + 0.48) * 0.42 - band), sy > -0.48);
     col = mix(col, sun, 1.0 - cut);
   }
-  col += a.c1.rgb * exp(-max(r - R, 0.0) * 9.0) * (0.18 + 0.35 * energy + 0.4 * punch);
+  col += a.c1.rgb * exp(-max(r - R, 0.0) * 7.5) * (0.22 + 0.4 * energy + 0.55 * punch);
+  col += a.c2.rgb * exp(-max(r - R, 0.0) * 3.2) * (0.08 + 0.18 * energy);
 
   let n = a.c1.w;
   let phase = a.c2.w;
   let scale = a.res.y / 1080.0;
-  // The shape is in world x (finer with distance); the swell stays in the middle of the screen.
-  let env = exp(-sx * sx * 0.9);
-  // Depth of the flat ground under this pixel, so the grid lines run straight and unbroken.
+  let env = exp(-sx * sx * 0.85);
   let gz = clamp(CAM_H / max(uv.y - HORIZON_Y, 0.001), 1.0, 40.0);
   let gx = sx * gz * 3.2;
   let gd = abs(fract(gx + 0.5) - 0.5) * a.res.y / (gz * 3.2);
   let gw = (0.5 + 1.0 / gz) * scale;
-  // Fades with distance, before the lines crowd into a moiré at the horizon.
-  let grid = exp(-gd * gd / (2.0 * gw * gw)) * 0.45 * exp(-gz * 0.12);
+  let grid = exp(-gd * gd / (2.0 * gw * gw)) * 0.55 * exp(-gz * 0.11);
+  // Cross lines toward the vanishing point.
+  let gy = fract(gz * 0.55 + t * 0.08);
+  let ghd = abs(gy - 0.5) * a.res.y / max(gz, 1.0);
+  let hgrid = exp(-ghd * ghd / (2.0 * gw * gw * 4.0)) * 0.25 * exp(-gz * 0.14);
 
-  // Far to near, each row hiding those behind it.
   for (var i = ROWS - 1; i >= 0; i--) {
     let pos = f32(i) + phase;
     let z = 1.0 + pos * Z_STEP;
     let base = HORIZON_Y + CAM_H / z;
-    let reach = env * CAM_H * 1.6 / pow(z, 0.7);
-    // Skip rows whose highest possible crest and glow still lie below this pixel in the sky.
-    if (uv.y < base - 0.72 * reach - 0.06) { continue; }
+    let reach = env * CAM_H * 1.7 / pow(z, 0.68);
+    if (uv.y < base - 0.75 * reach - 0.06) { continue; }
     let ts = (n - f32(i) + 1.0) * STEP;
     let h = a.hist[i];
-    // Heights shrink a little slower than true perspective, so far crests still read.
-    let crest = base - row_height(sx * z * 1.6, ts, h) * reach;
+    let crest = base - row_height(sx * z * 1.65, ts, h) * reach;
     let dy = uv.y - crest;
 
     let far = pos / f32(ROWS);
-    let fog = 1.0 - exp(-(z - 1.0) * 0.25);
-    // The back row fades out before it leaves; the front one fades in smoothly as it is born.
+    let fog = 1.0 - exp(-(z - 1.0) * 0.24);
     let vis = (1.0 - smoothstep(f32(ROWS) - 2.0, f32(ROWS), pos)) * smoothstep(0.0, 1.0, pos);
-    let tint = mix(mix(a.c2.rgb, a.c1.rgb, 0.3), a.c3.rgb, far);
-    let bright = 0.5 + 1.1 * (h.x + h.y + h.z) / 3.0 + 0.6 * h.w;
+    let tint = mix(mix(a.c2.rgb, a.c1.rgb, 0.28), a.c3.rgb, far);
+    let bright = 0.55 + 1.2 * (h.x + h.y + h.z) / 3.0 + 0.75 * h.w;
 
     if (dy > 0.0) {
-      // Below the crest: the row's body, with a rim of light under the crest
-      // and the grid's lines running through it to the vanishing point.
-      let rim = exp(-dy * a.res.y / ((6.0 + 26.0 / z) * scale));
-      var body = mix(deep, tint * 0.22 * bright, rim);
-      body += tint * grid * (0.6 + 0.4 * bright);
-      col = mix(col, mix(body, haze * 0.6, fog), 0.92 * vis);
+      let rim = exp(-dy * a.res.y / ((5.5 + 28.0 / z) * scale));
+      var body = mix(deep, tint * 0.26 * bright, rim);
+      body += tint * (grid + hgrid) * (0.7 + 0.45 * bright);
+      col = mix(col, mix(body, haze * 0.65, fog), 0.94 * vis);
     } else {
-      // A soft glow rising above the crest.
-      col += tint * exp(dy * a.res.y / (14.0 * scale)) * 0.05 * bright * (1.0 - fog) * vis;
+      col += tint * exp(dy * a.res.y / (12.0 * scale)) * 0.07 * bright * (1.0 - fog) * vis;
     }
 
-    // The crest line: thick and bright in front, a hairline in the haze.
-    let lw = (0.6 + 2.4 / z) * scale;
+    let lw = (0.7 + 2.6 / z) * scale;
     let d = abs(dy) * a.res.y;
     let ridge = exp(-d * d / (2.0 * lw * lw));
-    col += mix(mix(tint, vec3f(1.0), 0.45), haze, fog) * ridge * bright * vis * (1.0 - 0.5 * fog);
+    col += mix(mix(tint, vec3f(1.0), 0.5), haze, fog) * ridge * bright * vis * (1.0 - 0.45 * fog);
   }
+  return col;
+}
+
+// Style 5 ("sehir"): neon skyline on a glowing horizon — buildings rise with the
+// voice history; street haze and a striped sun sit behind the city.
+fn building_h(x: f32, seed: f32, h: vec4f) -> f32 {
+  let cell = floor(x * 7.0 + seed);
+  let u = fract(x * 7.0 + seed);
+  let base = 0.08 + 0.55 * hash2(vec2f(cell, seed + 3.1));
+  let top = smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.88, u);
+  return (base + 0.35 * h.x + 0.25 * h.y + 0.15 * h.w) * top;
+}
+
+fn draw_sehir(uv: vec2f, aspect: f32, t: f32, low: f32, mid: f32, high: f32, punch: f32) -> vec3f {
+  let energy = (low + mid + high) / 3.0;
+  let deep = mix(a.c1.rgb, a.c3.rgb, 0.55) * 0.04;
+  let haze = mix(a.c1.rgb, a.c2.rgb, 0.45) * 0.35;
+  let sx = (uv.x - 0.5) * aspect;
+  let horizon = 0.58;
+  var col = deep + haze * exp(-abs(uv.y - horizon) * 6.0) * (0.8 + 0.6 * energy);
+  col += a.c3.rgb * 0.08 * (1.0 - uv.y) * (0.3 + high);
+
+  let sunY = horizon - 0.08;
+  let R = 0.17;
+  let sp = vec2f(sx * 0.9, uv.y - sunY);
+  let r = length(sp);
+  if (r < R) {
+    let v = clamp((uv.y - (sunY - R)) / (2.0 * R), 0.0, 1.0);
+    let sun = mix(mix(a.c2.rgb, vec3f(1.0), 0.4), a.c1.rgb, v) * (0.85 + 0.35 * energy);
+    let band = fract(((uv.y - sunY) / R) * 6.5 - t * 0.28);
+    let cut = select(0.0, smoothstep(0.0, 0.04, ((uv.y - sunY) / R + 0.4) * 0.4 - band), uv.y > sunY - 0.08);
+    col = mix(col, sun, 1.0 - cut);
+  }
+  col += a.c1.rgb * exp(-max(r - R, 0.0) * 8.0) * (0.2 + 0.45 * energy + 0.5 * punch);
+
+  let n = a.c1.w;
+  let phase = a.c2.w;
+  let scale = a.res.y / 1080.0;
+  // Ground glow under the skyline.
+  if (uv.y > horizon) {
+    let street = exp(-(uv.y - horizon) * 8.0);
+    col = mix(col, mix(a.c1.rgb, a.c2.rgb, 0.4) * (0.15 + 0.35 * energy), street * 0.7);
+    let lane = abs(fract(sx * 4.0 + t * 0.15) - 0.5);
+    col += a.c2.rgb * exp(-lane * 40.0) * street * (0.15 + 0.35 * mid);
+  }
+
+  for (var i = ROWS - 1; i >= 0; i--) {
+    let pos = f32(i) + phase;
+    let far = pos / f32(ROWS);
+    let z = 1.0 + pos * 0.28;
+    let base = horizon - 0.02 + 0.12 * far;
+    let h = a.hist[i];
+    let bh = building_h(sx * (1.2 + far), n - f32(i), h);
+    let top = base - bh * (0.42 - 0.18 * far) * (0.85 + 0.35 * energy);
+    let vis = (1.0 - smoothstep(f32(ROWS) - 2.0, f32(ROWS), pos)) * smoothstep(0.0, 1.0, pos);
+    if (uv.y > top && uv.y < base + 0.02) {
+      let tint = mix(mix(a.c2.rgb, a.c1.rgb, 0.3), a.c3.rgb, far);
+      let edge = smoothstep(0.0, 0.01, uv.y - top);
+      var body = tint * (0.12 + 0.4 * (1.0 - far)) * (0.7 + 0.5 * (h.x + h.y) * 0.5);
+      // Window grid.
+      let wx = abs(fract(sx * (18.0 - far * 8.0) + f32(i) * 0.3) - 0.5);
+      let wy = abs(fract((base - uv.y) * (22.0 - far * 10.0)) - 0.5);
+      let win = smoothstep(0.22, 0.08, wx) * smoothstep(0.28, 0.1, wy);
+      body += mix(a.c2.rgb, vec3f(1.0), 0.35) * win * (0.25 + 0.55 * mid + 0.4 * punch) * (1.0 - far * 0.5);
+      col = mix(col, body, edge * 0.95 * vis);
+      // Roof rim.
+      col += tint * exp(-abs(uv.y - top) * a.res.y / (3.0 * scale)) * 0.35 * vis;
+    }
+  }
+  return col;
+}
+
+// Style 6 ("kuzey"): aurora curtains over a starfield.
+fn draw_kuzey(uv: vec2f, aspect: f32, t: f32, low: f32, mid: f32, high: f32, punch: f32) -> vec3f {
+  let energy = (low + mid + high) / 3.0;
+  let deep = mix(a.c1.rgb, a.c3.rgb, 0.5) * 0.05;
+  let sx = (uv.x - 0.5) * aspect;
+  var col = deep * (1.0 + 0.4 * (1.0 - uv.y));
+
+  let sc = vec2f(sx, uv.y) * 90.0;
+  let hs = hash2(floor(sc));
+  if (hs > 0.982) {
+    let f = fract(sc) - 0.5;
+    col += vec3f(0.9) * exp(-dot(f, f) * 80.0) * (0.4 + 0.5 * high);
+  }
+
+  for (var k = 0; k < 5; k++) {
+    let fk = f32(k);
+    let phase = t * (0.18 + fk * 0.05) + fk * 1.7;
+    let sway = sin(sx * (1.4 + fk * 0.35) + phase) * (0.08 + 0.1 * low)
+             + cos(sx * (3.2 + fk * 0.2) - phase * 1.3) * (0.04 + 0.08 * mid);
+    let y0 = 0.22 + fk * 0.09 + sway;
+    let d = abs(uv.y - y0);
+    let width = 0.035 + 0.04 * energy + 0.02 * punch;
+    let curtain = exp(-d * d / (2.0 * width * width));
+    let shimmer = 0.55 + 0.45 * sin(sx * 12.0 + t * (2.0 + high * 3.0) + fk);
+    let tint = mix(mix(a.c1.rgb, a.c2.rgb, fk * 0.25), mix(a.c2.rgb, a.c3.rgb, 0.5), fk * 0.2);
+    col += tint * curtain * shimmer * (0.22 + 0.45 * energy + 0.35 * punch) * (1.0 - fk * 0.08);
+  }
+
+  // Soft ground glow.
+  col += mix(a.c1.rgb, a.c3.rgb, 0.4) * exp(-(1.0 - uv.y) * 4.5) * (0.12 + 0.25 * energy);
+  return col;
+}
+
+// Style 7 ("girdap"): spinning colour vortex toward the centre.
+fn draw_girdap(uv: vec2f, aspect: f32, t: f32, low: f32, mid: f32, high: f32, punch: f32) -> vec3f {
+  let energy = (low + mid + high) / 3.0;
+  let p = (uv - 0.5) * vec2f(aspect, 1.0);
+  let r = length(p);
+  let ang = atan2(p.y, p.x);
+  let deep = mix(a.c1.rgb, a.c3.rgb, 0.5) * 0.06;
+  var col = deep * (0.5 + 0.5 * exp(-r * 1.8));
+
+  let spin = t * (0.55 + 0.45 * energy) + punch * 0.8;
+  for (var k = 0; k < 6; k++) {
+    let fk = f32(k);
+    let arms = 3.0 + fk * 0.5;
+    let twist = ang * arms - log(r + 0.08) * (2.2 + mid) - spin * (1.0 + fk * 0.15);
+    let band = pow(0.5 + 0.5 * cos(twist), 2.2 + high);
+    let fall = exp(-r * (1.4 - 0.35 * low)) * smoothstep(1.15, 0.05, r);
+    let tint = mix(a.c1.rgb, mix(a.c2.rgb, a.c3.rgb, fk / 5.0), 0.35 + 0.4 * fract(fk * 0.27));
+    col += tint * band * fall * (0.18 + 0.35 * energy + 0.25 * punch);
+  }
+
+  let core = exp(-r * r * (14.0 - 6.0 * energy));
+  col += mix(a.c2.rgb, vec3f(1.0), 0.35) * core * (0.35 + 0.8 * energy + 1.1 * punch);
+  col += a.c3.rgb * exp(-abs(r - (0.35 + 0.1 * mid)) * 18.0) * (0.12 + 0.25 * high);
+  return col;
+}
+
+// Style 8 ("toz"): particle / nebula dust field.
+fn draw_toz(uv: vec2f, aspect: f32, t: f32, low: f32, mid: f32, high: f32, punch: f32) -> vec3f {
+  let energy = (low + mid + high) / 3.0;
+  let deep = mix(a.c1.rgb, a.c3.rgb, 0.5) * 0.045;
+  let p = (uv - 0.5) * vec2f(aspect, 1.0);
+  var col = deep + mesh(uv, aspect, t * 0.7, energy) * (0.18 + 0.22 * energy);
+
+  // Soft nebula blobs.
+  for (var k = 0; k < 4; k++) {
+    let fk = f32(k);
+    let c = vec2f(
+      0.15 * sin(t * 0.21 + fk * 2.1),
+      0.12 * cos(t * 0.17 + fk * 1.7)
+    );
+    let d = length(p - c);
+    let tint = mix(a.c1.rgb, a.c2.rgb, fk * 0.3);
+    col += tint * exp(-d * d * (3.5 - energy)) * (0.12 + 0.28 * energy);
+  }
+
+  // Spark particles.
+  let cell = 28.0 + 10.0 * mid;
+  let gp = p * cell + vec2f(t * 0.4, -t * 0.25);
+  let id = floor(gp);
+  let f = fract(gp) - 0.5;
+  let rnd = hash2(id);
+  let spark = exp(-dot(f, f) * (40.0 + 80.0 * fract(rnd * 7.3))) * step(0.86, rnd);
+  col += mix(a.c2.rgb, vec3f(1.0), 0.45) * spark * (0.35 + 0.9 * high + 1.2 * punch);
+
+  // Accent pulse ring.
+  let ring = abs(length(p) - (0.25 + 0.2 * low + 0.1 * punch));
+  col += a.c3.rgb * exp(-ring * 28.0) * (0.1 + 0.35 * punch + 0.15 * energy);
   return col;
 }
 
@@ -698,7 +887,15 @@ fn draw_akis(uv: vec2f, aspect: f32, t: f32, low: f32, mid: f32, high: f32, punc
   let energy = (low + mid + high) / 3.0;
 
   var col = vec3f(0.0);
-  if (a.style > 3.5) {
+  if (a.style > 7.5) {
+    col = draw_toz(in.uv, aspect, t, low, mid, high, punch);
+  } else if (a.style > 6.5) {
+    col = draw_girdap(in.uv, aspect, t, low, mid, high, punch);
+  } else if (a.style > 5.5) {
+    col = draw_kuzey(in.uv, aspect, t, low, mid, high, punch);
+  } else if (a.style > 4.5) {
+    col = draw_sehir(in.uv, aspect, t, low, mid, high, punch);
+  } else if (a.style > 3.5) {
     col = draw_akis(in.uv, aspect, t, low, mid, high, punch);
   } else if (a.style > 2.5) {
     col = draw_kure(in.uv, aspect, t, low, mid, high, punch);

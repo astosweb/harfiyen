@@ -24,8 +24,11 @@ export type KineticStyleId =
   | "poster"
   | "darbe"
   | "maske"
-  | "tunel";
-export type KineticPaletteId = "gece" | "neon" | "krem" | "mercan" | "firuze";
+  | "tunel"
+  | "yildiz"
+  | "sel"
+  | "yanki";
+export type KineticPaletteId = "gece" | "neon" | "krem" | "mercan" | "firuze" | "gumus" | "kehribar" | "lacivert";
 
 /**
  * What the kinetic stage is drawn over: "stage" the palette's own ground; "aura" the WebGPU aura;
@@ -76,6 +79,9 @@ export const KINETIC_STYLES: KineticStyleInfo[] = [
   { id: "darbe" },
   { id: "maske" },
   { id: "tunel" },
+  { id: "yildiz" },
+  { id: "sel" },
+  { id: "yanki" },
 ];
 
 export interface KineticPalette {
@@ -127,6 +133,30 @@ export const KINETIC_PALETTES: KineticPalette[] = [
     text: "#f0f9ff",
     accent: "#36c2b4",
     muted: "rgba(240, 249, 255, 0.22)",
+  },
+  {
+    id: "gumus",
+    bg: "#0c0e12",
+    bgGlow: "#2a3140",
+    text: "#f4f6f8",
+    accent: "#c9d4e0",
+    muted: "rgba(244, 246, 248, 0.2)",
+  },
+  {
+    id: "kehribar",
+    bg: "#100a04",
+    bgGlow: "#3a2208",
+    text: "#fff6e8",
+    accent: "#ffb020",
+    muted: "rgba(255, 246, 232, 0.2)",
+  },
+  {
+    id: "lacivert",
+    bg: "#050816",
+    bgGlow: "#152a55",
+    text: "#eef4ff",
+    accent: "#5b8cff",
+    muted: "rgba(238, 244, 255, 0.2)",
   },
 ];
 
@@ -422,6 +452,12 @@ export class KineticRenderer {
         this.drawMaskeScene(ctx, pal, t, punch);
       } else if (k.style === "tunel") {
         this.drawTunelScene(ctx, pal, t, energy);
+      } else if (k.style === "yildiz") {
+        this.drawYildizScene(ctx, pal, t, energy, punch);
+      } else if (k.style === "sel") {
+        this.drawSelScene(ctx, pal, t, energy, punch);
+      } else if (k.style === "yanki") {
+        this.drawYankiScene(ctx, pal, t, energy, punch);
       } else {
         this.drawDarbeScene(ctx, pal, t, energy, punch);
       }
@@ -1813,6 +1849,222 @@ export class KineticRenderer {
         ctx.restore();
         x += ctx.measureText(tx).width + space;
       });
+      ctx.restore();
+    }
+  }
+
+  /**
+   * "Yıldız": words fan out on a slow orbit around the centre; the spoken one
+   * locks to the front, larger and in the accent, while earlier words keep
+   * circling as a constellation.
+   */
+  private drawYildizScene(
+    ctx: OffscreenCanvasRenderingContext2D,
+    pal: KineticPalette,
+    t: number,
+    energy: number,
+    punch: number,
+  ) {
+    const gi = this.groupAt(this.posterGroups, t, 0.55);
+    if (gi < 0) return;
+    const g = this.posterGroups[gi];
+    let active = 0;
+    for (let i = 0; i < g.words.length && g.words[i].start <= t; i++) active = i;
+
+    const { W, H, k } = this;
+    const short = Math.min(W, H);
+    const font = fontById(k.font);
+    const css = (sz: number) => `${font.weight} ${Math.round(sz)}px ${captionStack(font.id)}`;
+    const texts = g.words.map((w) =>
+      hasDottedI(this.lang) ? w.text.toLocaleUpperCase(this.lang) : w.text.toUpperCase(),
+    );
+
+    const cx = W / 2;
+    const cy = H / 2;
+    const radius = short * (0.22 + 0.04 * energy);
+    const basePx = Math.round(short * 0.07);
+
+    ctx.save();
+    ctx.strokeStyle = pal.muted;
+    ctx.lineWidth = Math.max(1, short / 700);
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * (0.92 + 0.08 * energy), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    texts.forEach((tx, i) => {
+      if (i > active) return;
+      const wd = g.words[i];
+      const enter = easeOutBack(Math.min(1, (t - wd.start) / 0.28));
+      if (enter <= 0) return;
+      const isCurrent = i === active;
+      const a0 = -Math.PI / 2 + (i / Math.max(1, g.words.length)) * Math.PI * 2;
+      const spin = t * (0.35 + 0.25 * energy);
+      const ang = isCurrent ? -Math.PI / 2 : a0 + spin;
+      const r = isCurrent ? radius * (0.15 + 0.05 * punch) : radius * (0.85 + 0.1 * enter);
+      const x = cx + Math.cos(ang) * r;
+      const y = cy + Math.sin(ang) * r;
+      const px = Math.round(basePx * (isCurrent ? 1.55 + punch * 0.2 : 0.85 + 0.2 * enter));
+      ctx.save();
+      ctx.globalAlpha = isCurrent ? 1 : 0.55 + 0.35 * enter;
+      ctx.translate(x, y);
+      ctx.rotate(isCurrent ? 0 : ang + Math.PI / 2);
+      ctx.scale(enter, enter);
+      ctx.font = css(px);
+      ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+      ctx.shadowBlur = px * 0.25;
+      ctx.fillStyle = isCurrent || this.loud.has(wd) ? pal.accent : pal.text;
+      ctx.fillText(tx, 0, 0);
+      ctx.restore();
+    });
+  }
+
+  /**
+   * "Sel": words cascade from the top in staggered columns; each spoken word
+   * drops into place with a soft bounce, then the column keeps drifting down.
+   */
+  private drawSelScene(
+    ctx: OffscreenCanvasRenderingContext2D,
+    pal: KineticPalette,
+    t: number,
+    energy: number,
+    punch: number,
+  ) {
+    const gi = this.groupAt(this.cameraGroups, t, 0.5);
+    if (gi < 0) return;
+    const g = this.cameraGroups[gi];
+    let active = 0;
+    for (let i = 0; i < g.words.length && g.words[i].start <= t; i++) active = i;
+
+    const { W, H, k } = this;
+    const short = Math.min(W, H);
+    const font = fontById(k.font);
+    const css = (sz: number) => `${font.weight} ${Math.round(sz)}px ${captionStack(font.id)}`;
+    const texts = g.words.map((w) =>
+      hasDottedI(this.lang) ? w.text.toLocaleUpperCase(this.lang) : w.text.toUpperCase(),
+    );
+
+    const cols = Math.min(3, Math.max(1, Math.ceil(Math.sqrt(g.words.length))));
+    const basePx = Math.round(short * 0.075);
+    const colW = W / (cols + 0.4);
+    const drift = short * 0.02 * energy;
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    texts.forEach((tx, i) => {
+      if (i > active) return;
+      const wd = g.words[i];
+      const enter = easeOutBack(Math.min(1, (t - wd.start) / 0.32));
+      if (enter <= 0) return;
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = colW * (col + 0.7) + Math.sin(t * 0.7 + col) * drift;
+      const targetY = H * 0.22 + row * short * 0.13;
+      const y = targetY + (1 - enter) * (-H * 0.35) + Math.sin(t * 1.1 + i) * short * 0.008;
+      const isCurrent = i === active;
+      const px = Math.round(basePx * (isCurrent ? 1.35 + punch * 0.15 : 1));
+      ctx.save();
+      ctx.globalAlpha = 0.55 + 0.45 * enter;
+      ctx.translate(x, y);
+      ctx.scale(0.7 + 0.3 * enter, 0.7 + 0.3 * enter);
+      ctx.font = css(px);
+      ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+      ctx.shadowBlur = px * 0.28;
+      if (isCurrent) {
+        ctx.fillStyle = withAlpha(pal.accent, 0.18 + 0.12 * punch);
+        const tw = ctx.measureText(tx).width;
+        ctx.fillRect(-tw / 2 - px * 0.2, -px * 0.55, tw + px * 0.4, px * 1.1);
+      }
+      ctx.fillStyle = isCurrent || this.loud.has(wd) ? pal.accent : pal.text;
+      ctx.fillText(tx, 0, 0);
+      ctx.restore();
+    });
+  }
+
+  /**
+   * "Yankı": the spoken word sits large in the centre; older words leave as
+   * fading echo outlines that expand and drift, driven by the voice energy.
+   */
+  private drawYankiScene(
+    ctx: OffscreenCanvasRenderingContext2D,
+    pal: KineticPalette,
+    t: number,
+    energy: number,
+    punch: number,
+  ) {
+    const gi = this.groupAt(this.darbeGroups, t, 0.45);
+    if (gi < 0) return;
+    const g = this.darbeGroups[gi];
+    let active = 0;
+    for (let i = 0; i < g.words.length && g.words[i].start <= t; i++) active = i;
+
+    const { W, H, k } = this;
+    const short = Math.min(W, H);
+    const font = fontById(k.font);
+    const css = (sz: number) => `${font.weight} ${Math.round(sz)}px ${captionStack(font.id)}`;
+    const texts = g.words.map((w) =>
+      hasDottedI(this.lang) ? w.text.toLocaleUpperCase(this.lang) : w.text.toUpperCase(),
+    );
+
+    const cx = W / 2;
+    const cy = H / 2;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+
+    for (let i = 0; i <= active; i++) {
+      const wd = g.words[i];
+      const tx = texts[i];
+      const age = t - wd.start;
+      const isCurrent = i === active;
+      const enter = easeOutCubic(Math.min(1, age / 0.2));
+      if (enter <= 0) continue;
+
+      const basePx = Math.round(short * (isCurrent ? 0.16 : 0.11));
+      ctx.font = css(basePx);
+      const fit = Math.min(1.2, (W * 0.78) / Math.max(1, ctx.measureText(tx).width));
+      const px = Math.round(basePx * fit);
+      ctx.font = css(px);
+
+      if (!isCurrent) {
+        const fade = Math.max(0, 1 - age / 1.6);
+        if (fade <= 0.02) continue;
+        const echo = 1 + age * (0.35 + 0.25 * energy);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(echo, echo);
+        ctx.globalAlpha = fade * 0.35;
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = Math.max(1, px * 0.03);
+        outlineText(ctx, tx, 0, 0);
+        ctx.restore();
+        continue;
+      }
+
+      // Expanding outline echoes behind the current word.
+      for (let n = 1; n <= 4; n++) {
+        const es = 1 + n * (0.08 + 0.05 * energy + 0.04 * punch);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(es * enter, es * enter);
+        ctx.globalAlpha = Math.min(0.28, (0.18 / n) * (0.5 + energy + punch));
+        ctx.strokeStyle = pal.text;
+        ctx.lineWidth = Math.max(1, px * 0.02);
+        outlineText(ctx, tx, 0, 0);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      const slam = 0.82 + 0.18 * easeOutBack(enter);
+      ctx.scale(slam * (1 + punch * 0.06), slam * (1 + punch * 0.06));
+      ctx.globalAlpha = Math.min(1, enter * 1.2);
+      ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+      ctx.shadowBlur = px * 0.3;
+      ctx.fillStyle = this.loud.has(wd) ? pal.accent : pal.text;
+      ctx.fillText(tx, 0, 0);
       ctx.restore();
     }
   }
